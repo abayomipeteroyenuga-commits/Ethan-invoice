@@ -1,3 +1,4 @@
+import logoUrl from "./Ethan Invoice Modern Logo.png";
 import "./style.css";
 
 const $ = (s, r=document) => r.querySelector(s);
@@ -19,7 +20,7 @@ async function api(action, data={}) {
   if (!res.ok) throw new Error(result.message || "Request failed.");
   return result;
 }
-function logo(){return `<div class="brand"><div class="brand-icon"><span>▤</span><i>✓</i></div><div><b>ETHAN <em>INVOICE</em></b><small>CREATE · SEND · TRACK · GET PAID</small></div></div>`}
+function logo(){return `<div class="brand"><img class="brand-logo" src="${logoUrl}" alt="ETHAN INVOICE logo"><div><b>ETHAN <em>INVOICE</em></b><small>CREATE · SEND · TRACK · GET PAID</small></div></div>`}
 function shell(content){
  app.innerHTML = `<div class="layout"><aside class="sidebar">${logo()}<div class="nav-label">WORKSPACE</div>
  <button data-page="dashboard" class="${state.section==="dashboard"?"active":""}">▦ <span>Overview</span></button>
