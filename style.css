@@ -9,3 +9,5 @@
 @media print{body{background:white}.detail-page{margin:0}.detail-page>.text-btn,.detail-actions,.payments{display:none!important}.paper{border:0;box-shadow:none;padding:0}.paper footer{margin-top:35px}.paper table{min-width:0}.paper th,.paper td{font-size:10px}}
 
 .brand-logo{width:54px;height:54px;object-fit:contain;display:block;flex:0 0 54px}.brand{display:flex;align-items:center;gap:12px}.paper-head .brand-logo{width:68px;height:68px;flex-basis:68px}
+
+.auth-card{width:min(470px,100%)}.auth-card .lock-symbol{margin-top:28px}.auth-card h1{font-size:31px}.auth-card label{margin:10px 0}.auth-switch{font-size:12px!important;text-align:center;margin:18px 0 0!important}.auth-switch button{border:0;background:none;color:var(--blue);font-weight:800;padding:0}.auth-card form{margin-top:18px}
