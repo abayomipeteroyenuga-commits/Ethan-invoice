@@ -1,4 +1,4 @@
-import { db, send, requireKey } from "./_db.js";
+import { db, send, requireUser } from "./_db.js";
 import { randomBytes } from "node:crypto";
 
 const money = (v, label, min = 0) => {
@@ -10,33 +10,6 @@ const money = (v, label, min = 0) => {
 };
 const bad = (message, status = 400) => { const e = new Error(message); e.status = status; throw e; };
 
-async function workspace(pool) {
-  const email = "invoice-workspace@ethandigitals.org";
-  let u = await pool.query("SELECT id FROM app_users WHERE lower(email)=lower($1) LIMIT 1", [email]);
-  let userId = u.rows[0]?.id;
-  if (!userId) {
-    const created = await pool.query(
-      "INSERT INTO app_users(email,name,password_hash,status) VALUES($1,$2,$3,'active') RETURNING id",
-      [email, "ETHAN INVOICE Workspace", "disabled:shared-key-only"]
-    );
-    userId = created.rows[0].id;
-  }
-  let b = await pool.query("SELECT id FROM businesses WHERE name=$1 LIMIT 1", ["ETHAN DIGITALS - Invoice Workspace"]);
-  let businessId = b.rows[0]?.id;
-  if (!businessId) {
-    const created = await pool.query(
-      "INSERT INTO businesses(name,industry,currency,timezone,status,created_by) VALUES($1,$2,'NGN','Africa/Lagos','active',$3) RETURNING id",
-      ["ETHAN DIGITALS - Invoice Workspace", "Business invoicing", userId]
-    );
-    businessId = created.rows[0].id;
-  }
-  await pool.query(
-    "INSERT INTO business_members(business_id,user_id,role,status) VALUES($1,$2,'owner','active') ON CONFLICT(business_id,user_id) DO NOTHING",
-    [businessId,userId]
-  );
-  return { businessId, userId };
-}
-
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "OPTIONS") return res.status(204).end();
@@ -46,8 +19,9 @@ export default async function handler(req, res) {
       await pool.query("SELECT 1");
       return send(res, 200, { ok: true, service: "ETHAN INVOICE", database: "connected" });
     }
-    requireKey(req);
-    const { businessId, userId } = await workspace(pool);
+    const account = await requireUser(req, pool);
+    const businessId = account.business_id;
+    const userId = account.id;
 
     if (req.method === "GET") {
       const [invoices, customers] = await Promise.all([
