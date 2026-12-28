@@ -2,7 +2,7 @@ import logoUrl from "./Ethan Invoice Modern Logo.png";
 import "./style.css";
 
 const $ = (s, r=document) => r.querySelector(s);
-const state = { key: sessionStorage.getItem("ethan_invoice_key") || "", invoices: [], customers: [], section: "dashboard", modal: "", selected: null };
+const state = { user: null, authMode: "signup", invoices: [], customers: [], section: "dashboard", modal: "", selected: null };
 const app = $("#app");
 const currency = v => new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(Number(v||0));
 const date = v => v ? new Date(v).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}) : "—";
@@ -13,7 +13,8 @@ const status = i => balance(i)<=0 ? "paid" : Number(i.amount_paid)>0 ? "partial"
 async function api(action, data={}) {
   const res = await fetch("/api/invoices", {
     method: action === "load" ? "GET" : "POST",
-    headers: { "Content-Type":"application/json", "Authorization":"Bearer "+state.key },
+    headers: { "Content-Type":"application/json" },
+    credentials: "same-origin",
     body: action === "load" ? undefined : JSON.stringify({action,...data})
   });
   const result = await res.json().catch(()=>({message:"Server returned an invalid response."}));
@@ -26,7 +27,7 @@ function shell(content){
  <button data-page="dashboard" class="${state.section==="dashboard"?"active":""}">▦ <span>Overview</span></button>
  <button data-page="invoices" class="${state.section==="invoices"?"active":""}">▤ <span>Invoices</span></button>
  <button data-page="customers" class="${state.section==="customers"?"active":""}">♙ <span>Customers</span></button>
- <div class="side-bottom"><div class="secure"> <b>● Workspace secured</b><small>Shared access key enabled</small></div><button id="lock">↪ <span>Lock workspace</span></button></div></aside>
+ <div class="side-bottom"><div class="secure"> <b>● Workspace secured</b><small>${esc(state.user?.name||"Account owner")}</small></div><button id="lock">↪ <span>Sign out</span></button></div></aside>
  <main class="main"><header><div><div class="eyebrow">ETHAN DIGITALS · FINANCE</div><h1>${state.section==="dashboard"?"Overview":state.section==="invoices"?"Invoices":"Customers"}</h1></div><div class="top-actions"><span class="live-dot">● Connected</span><button class="btn primary" id="new-invoice">＋ New invoice</button></div></header>${content}</main></div>${state.modal?modalMarkup():""}`;
 }
 function dashboard(){
@@ -48,19 +49,26 @@ function modalMarkup(){
  if(state.modal==="payment")return `<div class="overlay"><form class="modal" id="payment-form"><div class="modal-head"><div><h3>Record payment</h3><p>Outstanding: ${currency(balance(state.selected))}</p></div><button type="button" class="x" data-close>×</button></div><label>Amount received<input name="amount" type="number" min=".01" max="${balance(state.selected)}" step=".01" required></label><label>Payment method<select name="method"><option>transfer</option><option>cash</option><option>card</option><option>POS</option><option>other</option></select></label><label>Reference<input name="reference"></label><div class="modal-actions"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Save payment</button></div></form></div>`;
  return "";
 }
-function lockScreen(message="Enter your workspace access key to continue."){
- app.innerHTML=`<div class="lock-page"><div class="lock-card">${logo()}<div class="lock-symbol">⌑</div><h1>Welcome to your<br><span>invoice workspace.</span></h1><p>Secure access for your business invoices and customer records.</p><form id="key-form"><label>Workspace access key<input name="key" type="password" autocomplete="current-password" placeholder="Enter access key" required></label><div class="error" id="key-error">${esc(message)}</div><button class="btn primary full">Open workspace →</button></form><small class="lock-foot">BILL. TRACK. GET PAID. · POWERED BY ETHAN DIGITALS</small></div></div>`;
+function lockScreen(message=""){
+ const signup=state.authMode==="signup";
+ app.innerHTML=`<div class="lock-page"><div class="lock-card auth-card">${logo()}<div class="lock-symbol">⌑</div><h1>${signup?"Create your":"Welcome back to your"}<br><span>invoice workspace.</span></h1><p>${signup?"Create your account and start managing business invoices immediately. No email verification required.":"Sign in to access your business invoices and customer records."}</p><form id="auth-form">${signup?`<label>Full name<input name="name" autocomplete="name" required maxlength="120"></label><label>Business name<input name="businessName" autocomplete="organization" required maxlength="160"></label><label>Phone number (optional)<input name="phone" autocomplete="tel"></label>`:""}<label>Email address<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="${signup?"new-password":"current-password"}" minlength="8" required></label><div class="error">${esc(message)}</div><button class="btn primary full">${signup?"Create account →":"Sign in →"}</button></form><p class="auth-switch">${signup?"Already have an account?":"New to ETHAN INVOICE?"} <button type="button" id="auth-toggle">${signup?"Sign in":"Create an account"}</button></p><small class="lock-foot">INSTANT ACCOUNT ACTIVATION · POWERED BY ETHAN DIGITALS</small></div></div>`;
 }
 async function load(){
  try{const r=await api("load");state.invoices=r.invoices||[];state.customers=r.customers||[];render()}
- catch(e){if(e.message.includes("access key")){sessionStorage.removeItem("ethan_invoice_key");state.key="";lockScreen(e.message)}else throw e}
+ catch(e){if(e.message.toLowerCase().includes("sign in")||e.message.toLowerCase().includes("session")){state.user=null;lockScreen(e.message)}else throw e}
 }
 function toast(msg){let n=$("#toast");if(!n){n=document.createElement("div");n.id="toast";document.body.append(n)}n.textContent=msg;n.classList.add("show");setTimeout(()=>n.classList.remove("show"),2800)}
 function formData(form){return Object.fromEntries(new FormData(form).entries())}
 app.addEventListener("submit",async e=>{
  e.preventDefault();
  try{
-  if(e.target.id==="key-form"){state.key=formData(e.target).key;sessionStorage.setItem("ethan_invoice_key",state.key);await load();return}
+  if(e.target.id==="auth-form"){
+ const data=formData(e.target),action=state.authMode==="signup"?"signup":"login";
+ const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({action,...data})});
+ const result=await response.json().catch(()=>({message:"Server returned an invalid response."}));
+ if(!response.ok)throw new Error(result.message||"Authentication failed.");
+ state.user=result.user;await load();return;
+ }
   if(e.target.id==="customer-form"){await api("create_customer",formData(e.target));state.modal="";await load();toast("Customer saved");return}
   if(e.target.id==="invoice-form"){
    const f=e.target,fd=formData(f),rows=[...$("#items").querySelectorAll(".item-row")];
@@ -77,7 +85,8 @@ app.addEventListener("click",async e=>{
  if(e.target.closest("#new-customer")){state.modal="customer";render();return}
  if(e.target.closest("[data-close]")){state.modal="";render();return}
  if(e.target.id==="add-item"){const d=document.createElement("div");d.className="item-row";d.innerHTML='<input name="description" placeholder="Description" required><input name="quantity" type="number" min=".01" step=".01" value="1" required><input name="unitPrice" type="number" min="0" step=".01" placeholder="Unit price" required>';$("#items").append(d);return}
- if(e.target.closest("#lock")){state.key="";sessionStorage.removeItem("ethan_invoice_key");lockScreen();return}
+ if(e.target.closest("#lock")){await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({action:"logout"})});state.user=null;state.authMode="login";lockScreen();return}
+ if(e.target.id==="auth-toggle"){state.authMode=state.authMode==="signup"?"login":"signup";lockScreen();return}
  const open=e.target.closest("[data-open]");if(open){try{const r=await api("invoice_detail",{id:open.dataset.open});state.selected=r.invoice;state.detail=r;state.modal="detail";renderDetail()}catch(err){toast(err.message)}return}
 });
 app.addEventListener("input",e=>{
@@ -92,5 +101,5 @@ document.addEventListener("click",async e=>{
  if(e.target.id==="print")window.print();
  if(e.target.id==="pay"){state.modal="payment";renderDetail();const div=document.createElement("div");div.innerHTML=modalMarkup();document.body.append(div.firstElementChild)}
 });
-if(state.key)load().catch(e=>lockScreen(e.message));else lockScreen();
+fetch("/api/auth",{credentials:"same-origin"}).then(r=>r.json()).then(r=>{state.user=r.user||null;if(state.user)load();else lockScreen()}).catch(()=>lockScreen("Unable to connect. Please try again."));
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
