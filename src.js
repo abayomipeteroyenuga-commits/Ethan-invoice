@@ -51,7 +51,20 @@ function modalMarkup(){
 }
 function lockScreen(message=""){
  const signup=state.authMode==="signup";
- app.innerHTML=`<div class="lock-page"><div class="lock-card auth-card">${logo()}<div class="lock-symbol">⌑</div><h1>${signup?"Create your":"Welcome back to your"}<br><span>invoice workspace.</span></h1><p>${signup?"Create your account and start managing business invoices immediately. No email verification required.":"Sign in to access your business invoices and customer records."}</p><form id="auth-form">${signup?`<label>Full name<input name="name" autocomplete="name" required maxlength="120"></label><label>Business name<input name="businessName" autocomplete="organization" required maxlength="160"></label><label>Phone number (optional)<input name="phone" autocomplete="tel"></label>`:""}<label>Email address<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="${signup?"new-password":"current-password"}" minlength="8" required></label><div class="error">${esc(message)}</div><button class="btn primary full">${signup?"Create account →":"Sign in →"}</button></form><p class="auth-switch">${signup?"Already have an account?":"New to ETHAN INVOICE?"} <button type="button" id="auth-toggle">${signup?"Sign in":"Create an account"}</button></p><small class="lock-foot">INSTANT ACCOUNT ACTIVATION · POWERED BY ETHAN DIGITALS</small></div></div>`;
+ app.innerHTML=`<main class="auth-hero"><section class="hero-brand-panel">
+  <div class="hero-brand-top">${logo()}<span class="hero-badge">SMART BUSINESS BILLING</span></div>
+  <div class="hero-copy"><span class="hero-kicker">BILLING, MADE BEAUTIFUL.</span><h1>Get paid faster.<br><em>Run business</em><br>smarter.</h1><p>Create polished invoices, manage customers and keep every payment organised — all from one simple workspace.</p>
+   <div class="hero-benefits"><span><i>✓</i> Professional invoices</span><span><i>✓</i> Payment tracking</span><span><i>✓</i> Your own business workspace</span></div>
+  </div>
+  <div class="hero-bottom"><span>CREATE · SEND · TRACK · GET PAID</span><span>POWERED BY ETHAN DIGITALS</span></div>
+  <div class="hero-orb orb-one"></div><div class="hero-orb orb-two"></div>
+ </section>
+ <section class="hero-auth-panel"><div class="auth-mobile-brand">${logo()}</div><div class="auth-form-wrap">
+  <div class="auth-welcome"><span class="auth-kicker">${signup?"GET STARTED FOR FREE":"WELCOME BACK"}</span><h2>${signup?"Create your account":"Sign in to your account"}</h2><p>${signup?"Set up your workspace in just a few steps. Your account is activated immediately.":"Enter your details to continue to your invoice workspace."}</p></div>
+  <form id="auth-form">${signup?`<div class="auth-field"><label>Full name</label><input name="name" autocomplete="name" placeholder="Your full name" required maxlength="120"></div><div class="auth-field"><label>Business name</label><input name="businessName" autocomplete="organization" placeholder="Your business name" required maxlength="160"></div><div class="auth-field"><label>Phone number <small>Optional</small></label><input name="phone" autocomplete="tel" placeholder="Your phone number"></div>`:""}<div class="auth-field"><label>Email address</label><input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div><div class="auth-field"><label>Password</label><input name="password" type="password" autocomplete="${signup?"new-password":"current-password"}" placeholder="At least 8 characters" minlength="8" required></div><div class="error">${esc(message)}</div><button class="btn primary auth-submit">${signup?"Create account":"Sign in"} <span>→</span></button></form>
+  <div class="auth-toggle-line">${signup?"Already have an account?":"Don't have an account yet?"} <button type="button" id="auth-toggle">${signup?"Sign in":"Create account"}</button></div>
+  <div class="auth-assurance"><span>⌑</span> Secure account · Instant activation · No email verification</div>
+ </div><footer class="auth-footer">© 2027 ETHAN DIGITALS <span>·</span> ETHAN INVOICE</footer></section></main>`;
 }
 async function load(){
  try{const r=await api("load");state.invoices=r.invoices||[];state.customers=r.customers||[];render()}
